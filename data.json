@@ -7308,6 +7308,13 @@
    "cover": "https://manga-zaa.net/wp-content/uploads/2023/01/Ha-Dowan-Quest-1.webp",
    "chapters": [
     {
+     "num": 233,
+     "name": "ตอนที่ 233",
+     "url": "https://manga-zaa.net/reality-quest-233/",
+     "date": "2026-12-08",
+     "firstSeen": "2026-12-08T20:28:28.058Z"
+    },
+    {
      "num": 232,
      "name": "ตอนที่ 232",
      "url": "https://manga-zaa.net/reality-quest-232/",
@@ -9002,7 +9009,7 @@
      "firstSeen": null
     }
    ],
-   "lastChange": "2026-12-02T13:53:49.033Z",
+   "lastChange": "2026-12-08T20:28:28.058Z",
    "error": null
   },
   "https://manga-zaa.net/solo-farming-in-the-tower-125/": {
