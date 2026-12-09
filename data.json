@@ -148,7 +148,8 @@
     }
    ],
    "lastChange": "2026-12-06T07:35:53.236Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/30-years-have-passed-since-the-prologue-%e0%b8%81%e0%b8%b9%e0%b9%89%e0%b9%82%e0%b8%a5%e0%b8%81%e0%b8%a1%e0%b8%b2-30-%e0%b8%9b%e0%b8%b5-%e0%b9%80%e0%b8%9e%e0%b8%b4%e0%b9%88%e0%b8%87%e0%b8%a3%e0%b8%b9%e0%b9%89%e0%b8%a7%e0%b9%88%e0%b8%b2%e0%b9%80%e0%b8%9b%e0%b9%87%e0%b8%99%e0%b9%81%e0%b8%99%e0%b8%a7%e0%b8%ad%e0%b8%b0%e0%b8%84%e0%b8%b2%e0%b9%80%e0%b8%94%e0%b8%a1%e0%b8%b5-21/": {
    "seriesUrl": "https://manga-zaa.net/manga/30-years-have-passed-since-the-prologue/",
@@ -354,7 +355,8 @@
     }
    ],
    "lastChange": "2026-12-06T00:06:46.027Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/ranker-who-lives-a-second-time-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-1/": {
    "seriesUrl": "https://manga-zaa.net/manga/ranker-who-lives-a-second-time/",
@@ -2009,7 +2011,8 @@
     }
    ],
    "lastChange": "2026-10-27T03:23:27.081Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/necromancer-academys-genius-summoner-1/": {
    "seriesUrl": "https://manga-zaa.net/manga/necromancer-academys-genius-summoner/",
@@ -3041,7 +3044,8 @@
     }
    ],
    "lastChange": "2026-10-27T03:23:27.081Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/the-legendary-hero-is-an-academy-honors-student-50/": {
    "seriesUrl": "https://manga-zaa.net/manga/the-legendary-hero-is-an-academy-honors-student/",
@@ -3849,7 +3853,8 @@
     }
    ],
    "lastChange": "2026-12-07T21:57:24.669Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/the-tutorial-is-too-hard-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-23/": {
    "seriesUrl": "https://manga-zaa.net/manga/the-tutorial-is-too-hard/",
@@ -5952,7 +5957,8 @@
     }
    ],
    "lastChange": "2026-12-02T13:53:49.033Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/revenge-of-the-iron-blooded-sword-hound-174/": {
    "seriesUrl": "https://manga-zaa.net/manga/revenge-of-the-iron-blooded-sword-hound/",
@@ -7299,7 +7305,8 @@
     }
    ],
    "lastChange": "2026-11-22T21:46:55.526Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/reality-quest-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-21/": {
    "seriesUrl": "https://manga-zaa.net/manga/reality-quest/",
@@ -9010,7 +9017,8 @@
     }
    ],
    "lastChange": "2026-12-08T20:28:28.058Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/solo-farming-in-the-tower-125/": {
    "seriesUrl": "https://manga-zaa.net/manga/solo-farming-in-the-tower/",
@@ -10098,7 +10106,8 @@
     }
    ],
    "lastChange": "2026-12-09T05:48:16.214Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/murim-psychopath-%e0%b9%84%e0%b8%8b%e0%b9%82%e0%b8%84%e0%b8%9e%e0%b8%b2%e0%b8%98%e0%b8%95%e0%b9%89%e0%b8%ad%e0%b8%87%e0%b8%ab%e0%b9%89%e0%b8%b2%e0%b8%a1%e0%b9%81%e0%b8%ab%e0%b9%88%e0%b8%87%e0%b8%a2%e0%b8%b8%e0%b8%97%e0%b8%98%e0%b8%a0%e0%b8%9e-47/": {
    "seriesUrl": "https://manga-zaa.net/manga/murim-psychopath/",
@@ -10479,7 +10488,8 @@
     }
    ],
    "lastChange": "2026-12-02T13:53:49.033Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/steel-eating-player-81/": {
    "seriesUrl": "https://manga-zaa.net/manga/steel-eating-player/",
@@ -11329,7 +11339,8 @@
     }
    ],
    "lastChange": "2026-12-07T21:57:24.669Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/standard-of-reincarnation-%e0%b8%95%e0%b8%ad%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88-1/": {
    "seriesUrl": "https://manga-zaa.net/manga/standard-of-reincarnation/",
@@ -12760,7 +12771,8 @@
     }
    ],
    "lastChange": "2026-10-27T04:27:44.732Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/the-money-keeps-piling-up-even-if-i-spend-it-1/": {
    "seriesUrl": "https://manga-zaa.net/manga/the-money-keeps-piling-up-even-if-i-spend-it/",
@@ -12980,7 +12992,8 @@
     }
    ],
    "lastChange": "2026-12-04T09:10:30.672Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/reincarnation-of-the-fist-king-1/": {
    "seriesUrl": "https://manga-zaa.net/manga/reincarnation-of-the-fist-king/",
@@ -13529,7 +13542,8 @@
     }
    ],
    "lastChange": "2026-11-28T17:09:19.216Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/the-demon-god-%e0%b9%80%e0%b8%97%e0%b8%9e%e0%b8%a1%e0%b8%b2%e0%b8%a3-1/": {
    "seriesUrl": "https://manga-zaa.net/manga/the-demon-god/",
@@ -13910,7 +13924,8 @@
     }
    ],
    "lastChange": "2026-11-02T06:30:49.211Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/infinite-mage-190/": {
    "seriesUrl": "https://manga-zaa.net/manga/infinite-mage/",
@@ -15278,7 +15293,8 @@
     }
    ],
    "lastChange": "2026-12-02T13:53:49.033Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/paranoid-mage-4/": {
    "seriesUrl": "https://manga-zaa.net/manga/paranoid-mage/",
@@ -15946,7 +15962,8 @@
     }
    ],
    "lastChange": "2026-11-15T14:29:38.228Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://mangablackcat.com/manga/myst-might-mayhem/124.0/": {
    "error": "หาหน้ารวมของเรื่องจากลิงก์นี้ไม่เจอ (เว็บนี้อาจยังไม่รองรับ)",
@@ -17315,7 +17332,8 @@
     }
    ],
    "lastChange": "2026-11-28T17:09:19.216Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   },
   "https://manga-zaa.net/absolute-regression-%e0%b8%ab%e0%b8%a7%e0%b8%99%e0%b8%84%e0%b8%b7%e0%b8%99%e0%b8%99%e0%b8%b4%e0%b8%a3%e0%b8%b1%e0%b8%99%e0%b8%94%e0%b8%a3%e0%b9%8c%e0%b8%81%e0%b8%b2%e0%b8%a5-129/": {
    "seriesUrl": "https://manga-zaa.net/manga/absolute-regression/",
@@ -18235,7 +18253,8 @@
     }
    ],
    "lastChange": "2026-12-01T16:07:37.531Z",
-   "error": null
+   "error": "fetch failed",
+   "errorAt": "2026-12-09T21:01:31.055Z"
   }
  }
 }
