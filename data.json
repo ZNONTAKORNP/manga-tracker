@@ -18251,6 +18251,10 @@
    "lastChange": "2026-12-01T16:07:37.531Z",
    "error": "fetch failed",
    "errorAt": "2026-12-09T21:01:31.055Z"
+  },
+  "https://www.xn--l3c0azab5a2gta.com/the-regressed-mercenarys-machinations-117/": {
+   "error": "HTTP 403",
+   "errorAt": "2026-12-10T06:51:31.571Z"
   }
  }
 }
