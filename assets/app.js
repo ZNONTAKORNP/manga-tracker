@@ -5,6 +5,8 @@
 import { bookmarklet, decodePayload, mergeSeries, titleKey } from './sync.js?v=4';
 
 const WORKFLOW_FILE = 'check.yml';
+// Sites that refuse automated checks; their series are updated with the sync button only.
+const SYNC_ONLY_HOST = /(^|\.)black-manga\.com$/i;
 const AUTO_RELOAD_MS = 5 * 60 * 1000;
 
 const $ = (sel) => document.querySelector(sel);
@@ -197,7 +199,7 @@ function derive(item) {
   return {
     ...item,
     d, chapters, latest, read, unread, next, status,
-    title: d?.title || urlKey(item.url).replace(/^https?:\/\/[^/]+\//, ''),
+    title: d?.title || urlKey(d?.seriesUrl || item.url).replace(/^https?:\/\/[^/]+\//, '').replace(/-/g, ' '),
     site: d?.site || new URL(item.url).hostname.replace(/^www\./, ''),
     updated: latest?.firstSeen || latest?.date || d?.lastChange || item.addedAt,
   };
@@ -277,7 +279,11 @@ function cardHtml(x) {
   let actions = '';
   const seriesLink = x.d?.seriesUrl || x.url;
 
-  if (x.status === 'pending') {
+  if (x.status === 'pending' && x.manual) {
+    badge = '<span class="badge pending">รอซิงก์</span>';
+    meta = `${x.read ? `<div class="meta">อ่านถึง ตอนที่ ${fmtNum(x.read)}</div>` : ''}<div class="meta">เปิดหน้าเรื่องแล้วกดปุ่มซิงก์</div>`;
+    actions = `<a class="btn sm" href="${esc(seriesLink)}" target="_blank" rel="noopener">เปิดหน้าเรื่อง</a>`;
+  } else if (x.status === 'pending') {
     badge = '<span class="badge pending">รอดึงข้อมูล</span>';
     meta = '<div class="meta">ระบบจะดึงข้อมูลภายในไม่กี่นาที</div>';
     actions = `<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">เปิดลิงก์</a>`;
@@ -441,7 +447,8 @@ async function addSeries(raw) {
     if (chapter != null) {
       state.progress = await mutateFile('progress.json', (p) => ({ ...(p || {}), [href]: chapter }), `Set progress for new series`);
     }
-    const entry = { url: href, addedAt: new Date().toISOString() };
+    const syncOnly = SYNC_ONLY_HOST.test(url.hostname);
+    const entry = { url: href, addedAt: new Date().toISOString(), ...(syncOnly && { manual: true }) };
     const saved = await mutateFile('series.json', (s) => {
       const list = s?.series || [];
       return { series: list.some((x) => urlKey(x.url) === key) ? list : [...list, entry] };
@@ -449,6 +456,7 @@ async function addSeries(raw) {
     state.series = saved.series;
     els.addUrl.value = '';
     render();
+    if (syncOnly) return toast('เพิ่มแล้ว เปิดหน้าเรื่องแล้วกดปุ่มซิงก์เพื่อดึงตอนล่าสุด', 4500);
     toast('เพิ่มแล้ว ระบบจะดึงข้อมูลภายใน 1–2 นาที', 4500);
     // The push to series.json triggers the workflow; pick up its result.
     setTimeout(() => load({ quiet: true }), 75000);
