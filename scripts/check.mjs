@@ -34,10 +34,11 @@ async function fetchHtml(url, tries = 3) {
   for (let i = 0; i < tries; i++) {
     try {
       const res = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'th,en;q=0.8' }, redirect: 'follow' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
       return { html: await res.text(), finalUrl: res.url };
     } catch (err) {
       lastErr = err;
+      if (err.status === 403 || err.status === 404) break; // the site said no; asking again won't help
       await sleep(2000 * (i + 1));
     }
   }
@@ -156,7 +157,8 @@ async function checkOne(inputUrl, prev, now) {
 }
 
 async function main() {
-  const seriesList = (await readJson(SERIES_FILE, { series: [] })).series || [];
+  // Series marked manual are kept up to date by the sync button (manual.json).
+  const seriesList = ((await readJson(SERIES_FILE, { series: [] })).series || []).filter((s) => !s.manual);
   const data = await readJson(DATA_FILE, { series: {} });
   const prevSeries = data.series || {};
   const now = new Date().toISOString();
@@ -178,6 +180,10 @@ async function main() {
     }
     if (i < seriesList.length - 1) await sleep(DELAY_MS);
   }
+
+  // A warning rather than a failed run: failing would email the owner every hour.
+  const failed = Object.values(next).filter((s) => s.error).length;
+  if (failed) console.log(`::warning::ดึงข้อมูลไม่ได้ ${failed} จาก ${seriesList.length} เรื่อง`);
 
   const out = JSON.stringify({ series: next }, null, 1) + '\n';
   const before = await readFile(DATA_FILE, 'utf8').catch(() => '');

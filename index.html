@@ -8,7 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e2564a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z'/><path d='M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/style.css?v=3">
+  <link rel="stylesheet" href="assets/style.css?v=4">
 </head>
 <body>
   <header class="topbar">
@@ -20,6 +20,9 @@
       <span id="last-check" class="muted small"></span>
       <button id="btn-refresh" class="icon-btn" title="โหลดข้อมูลใหม่" aria-label="โหลดข้อมูลใหม่">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
+      </button>
+      <button id="btn-sync" class="icon-btn" title="ปุ่มซิงก์" aria-label="ปุ่มซิงก์">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7v14l-6-4-6 4V7a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4z"/></svg>
       </button>
       <button id="btn-theme" class="icon-btn" title="สลับธีม" aria-label="สลับธีม">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
@@ -108,8 +111,36 @@
     </form>
   </dialog>
 
+  <dialog id="sync-dialog">
+    <form method="dialog" id="sync-form">
+      <h2 id="sync-title">ซิงก์</h2>
+      <p id="sync-note" class="muted small"></p>
+      <div id="sync-list"></div>
+      <p id="sync-error" class="field-error" hidden></p>
+      <div class="dialog-actions">
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="sync-cancel">ปิด</button>
+        <button type="submit" class="btn primary" id="sync-save">บันทึก</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="install-dialog">
+    <h2>ปุ่มซิงก์</h2>
+    <p class="muted small">สำหรับเว็บที่ระบบเช็คอัตโนมัติไม่ได้ ติดตั้งครั้งเดียว แล้วกดตอนเปิดเว็บการ์ตูนอยู่</p>
+    <p><a id="sync-link" class="btn primary" href="#">ซิงก์ Manga Tracker</a></p>
+    <p class="small"><b>คอม:</b> ลากปุ่มสีแดงด้านบนไปวางที่แถบ bookmark ของเบราว์เซอร์</p>
+    <p class="small"><b>มือถือ:</b> กด "คัดลอกโค้ดปุ่ม" แล้วบันทึกหน้าไหนก็ได้เป็น bookmark จากนั้นแก้ bookmark นั้น เปลี่ยนชื่อเป็น "ซิงก์" และวางโค้ดแทนที่อยู่เว็บเดิม</p>
+    <p class="small"><b>หน้าที่กดได้:</b> หน้าแรกจะอัปเดตทุกเรื่องที่ติดตามอยู่ในหน้านั้น หน้าเรื่องจะได้รายการตอนครบ และหน้าอ่านตอนจะบันทึกตอนที่อ่านถึงด้วย</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn" id="sync-copy">คัดลอกโค้ดปุ่ม</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="install-close">ปิด</button>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" hidden></div>
 
-  <script src="assets/app.js?v=3" type="module"></script>
+  <script src="assets/app.js?v=4" type="module"></script>
 </body>
 </html>

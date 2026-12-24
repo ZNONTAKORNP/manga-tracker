@@ -276,6 +276,14 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 .empty { text-align: center; padding: 48px 16px; color: var(--text-2); }
 .empty h3 { color: var(--text); margin: 0 0 6px; font-weight: 500; }
 
+/* sync */
+#sync-list { max-height: 50vh; overflow-y: auto; }
+#sync-list select { width: 100%; color: var(--text); }
+dialog .sync-row { flex-direction: row; align-items: flex-start; gap: 10px; color: var(--text); }
+.sync-row input { height: 18px; width: 18px; padding: 0; flex: none; margin: 1px 0 0; }
+.sync-row b { font-weight: 500; }
+.sync-row .meta { display: block; }
+
 /* dialogs */
 dialog {
   width: min(460px, calc(100vw - 32px));

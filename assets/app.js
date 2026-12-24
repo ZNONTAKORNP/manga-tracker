@@ -1,6 +1,8 @@
 // Manga Tracker front end.
-// Reads series.json / progress.json / data.json from the GitHub repo and writes
-// series.json and progress.json back through the GitHub contents API.
+// Reads series.json / progress.json / data.json / manual.json from the GitHub repo and
+// writes everything except data.json back through the GitHub contents API.
+
+import { bookmarklet, decodePayload, mergeSeries, titleKey } from './sync.js?v=4';
 
 const WORKFLOW_FILE = 'check.yml';
 const AUTO_RELOAD_MS = 5 * 60 * 1000;
@@ -13,6 +15,8 @@ const els = {
   statTotal: $('#stat-total'), statNew: $('#stat-new'), statUnread: $('#stat-unread'),
   search: $('#search'), sort: $('#sort'),
   settings: $('#settings'), settingsForm: $('#settings-form'), settingsError: $('#settings-error'),
+  sync: $('#sync-dialog'), syncForm: $('#sync-form'), syncList: $('#sync-list'), syncError: $('#sync-error'),
+  install: $('#install-dialog'),
   progressDialog: $('#progress-dialog'), progressForm: $('#progress-form'), progressError: $('#progress-error'),
 };
 
@@ -120,6 +124,10 @@ async function getFileWithSha(path) {
     if (!json.sha || typeof json.content !== 'string') {
       throw new Error(`อ่าน ${path} จาก GitHub ไม่สำเร็จ ลองกดโหลดข้อมูลใหม่แล้วทำอีกครั้ง`);
     }
+    if (json.encoding === 'none') { // over 1 MB the API leaves the content out
+      const blob = await gh(repoPath(`/git/blobs/${json.sha}`), { accept: 'application/vnd.github.raw+json' });
+      return { sha: json.sha, value: await blob.json() };
+    }
     return { sha: json.sha, value: JSON.parse(b64ToUtf8(json.content)) };
   } catch (err) {
     if (err.status === 404) return { sha: undefined, value: null };
@@ -202,12 +210,13 @@ async function load({ quiet = false } = {}) {
   state.loading = true;
   els.refresh.classList.add('spin');
   try {
-    const [series, progress, data] = await Promise.all([
-      readJsonFile('series.json'), readJsonFile('progress.json'), readJsonFile('data.json'),
+    const [series, progress, data, manual] = await Promise.all([
+      readJsonFile('series.json'), readJsonFile('progress.json'), readJsonFile('data.json'), readJsonFile('manual.json'),
     ]);
     state.series = series?.series || [];
     state.progress = progress || {};
-    state.data = data?.series || {};
+    // Series synced by hand win over whatever the scheduled job last knew.
+    state.data = { ...(data?.series || {}), ...(manual || {}) };
     state.loaded = true;
     state.lastLoad = Date.now();
     renderBanner();
@@ -247,8 +256,12 @@ function renderBanner(error) {
   } else if (!config.token) {
     b.innerHTML = '<span>โหมดอ่านอย่างเดียว ใส่ token เพื่อเพิ่มเรื่องและบันทึกตอนที่อ่าน</span><button class="btn" data-act="settings">ใส่ token</button>';
   } else {
-    b.hidden = true;
-    return;
+    const failed = state.series.filter((s) => state.data[s.url]?.error).length;
+    if (!failed) {
+      b.hidden = true;
+      return;
+    }
+    b.innerHTML = `<span>เช็คตอนใหม่อัตโนมัติไม่ได้ ${failed} เรื่อง ใช้ปุ่มซิงก์จากเว็บที่อ่านแทนได้</span><button class="btn" data-act="install">วิธีใช้ปุ่มซิงก์</button>`;
   }
   b.hidden = false;
 }
@@ -278,15 +291,20 @@ function cardHtml(x) {
     meta = `<div class="meta">ล่าสุด ${esc(x.latest.name)}${x.updated ? ` · ${esc(relTime(x.updated))}` : ''}</div>`;
     if (n) {
       meta += `<div class="meta">${x.read ? `อ่านถึง ตอนที่ ${fmtNum(x.read)}` : 'ยังไม่เริ่มอ่าน'}</div>`;
+      // Chapters known only from a list page have no link yet; send the reader to the series page.
+      const readNext = x.next.url
+        ? `<a class="btn sm read-next" href="${esc(x.next.url)}" target="_blank" rel="noopener" data-act="read" data-num="${x.next.num}">อ่านต่อ ตอน ${fmtNum(x.next.num)}</a>`
+        : `<a class="btn sm read-next" href="${esc(seriesLink)}" target="_blank" rel="noopener">ไปหาตอน ${fmtNum(x.next.num)}</a>`;
       actions = `
-        <a class="btn sm read-next" href="${esc(x.next.url)}" target="_blank" rel="noopener" data-act="read" data-num="${x.next.num}">อ่านต่อ ตอน ${fmtNum(x.next.num)}</a>
+        ${readNext}
         <button class="btn sm square" data-act="caught-up" title="อ่านทันแล้ว" aria-label="ทำเครื่องหมายว่าอ่านทันแล้ว">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
         </button>`;
     } else {
       meta += '<div class="meta ok">✓ อ่านทันแล้ว</div>';
-      actions = `<a class="btn sm" href="${esc(x.latest.url)}" target="_blank" rel="noopener">เปิดตอนล่าสุด</a>`;
+      actions = `<a class="btn sm" href="${esc(x.latest.url || seriesLink)}" target="_blank" rel="noopener">เปิดตอนล่าสุด</a>`;
     }
+    if (x.d.syncedAt) meta += `<div class="meta">ซิงก์ ${esc(relTime(x.d.syncedAt))}</div>`;
     if (x.d.error) meta += '<div class="meta err">เช็ครอบล่าสุดไม่สำเร็จ</div>';
   }
 
@@ -353,7 +371,7 @@ function render() {
   els.grid.innerHTML = list.map(cardHtml).join('');
 
   if (!all.length) {
-    els.empty.innerHTML = '<h3>เริ่มติดตามการ์ตูนเรื่องแรก</h3><p>วางลิงก์ manga-zaa ตอนไหนก็ได้ในช่องด้านบน แล้วกด "เพิ่มเรื่อง"</p>';
+    els.empty.innerHTML = '<h3>เริ่มติดตามการ์ตูนเรื่องแรก</h3><p>วางลิงก์ตอนไหนก็ได้ในช่องด้านบน แล้วกด "เพิ่มเรื่อง"</p>';
     els.empty.hidden = false;
   } else if (!list.length) {
     els.empty.innerHTML = state.filter === 'new' && !q
@@ -459,9 +477,133 @@ async function removeSeries(url) {
     mutateFile('progress.json', (p) => { const n = { ...(p || {}) }; delete n[url]; return n; }, 'Remove progress')
       .then((p) => { state.progress = p; })
       .catch(() => { /* leftover progress is harmless */ });
+    if (x.manual) {
+      mutateFile('manual.json', (m) => { const n = { ...(m || {}) }; delete n[url]; return n; }, 'Remove synced data')
+        .catch(() => { /* unused without its series entry */ });
+    }
     toast(`ลบ "${title}" แล้ว`);
   } catch (err) {
     toast(`ลบไม่สำเร็จ (${err.detail || err.message})`);
+  }
+}
+
+// ---------- sync button ----------
+
+let syncPayload = null;
+
+function matchSeries(item) {
+  const url = urlKey(item.seriesUrl);
+  const key = titleKey(item.title);
+  const tracked = state.series.map(derive);
+  return tracked.find((x) => urlKey(x.d?.seriesUrl || x.url) === url)
+    || (key && tracked.find((x) => titleKey(x.title) === key));
+}
+
+function syncDetail(item, x) {
+  const latest = item.chapters[0].num;
+  const parts = [`ล่าสุด ตอนที่ ${fmtNum(latest)}`];
+  if (x?.latest && latest > x.latest.num) parts.push(`เดิม ${fmtNum(x.latest.num)}`);
+  if (x?.latest && latest < x.latest.num) parts.push(`เว็บเดิมมีถึง ${fmtNum(x.latest.num)}`);
+  if (x && x.site !== syncPayload.site) parts.push(`ย้ายจาก ${x.site}`);
+  return parts.join(' · ');
+}
+
+async function openSyncFromHash() {
+  const m = location.hash.match(/^#sync=([\w-]+)$/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    syncPayload = decodePayload(m[1]);
+  } catch {
+    toast('อ่านข้อมูลจากปุ่มซิงก์ไม่ได้ ลองกดปุ่มใหม่อีกครั้ง');
+    return;
+  }
+  if (!state.loaded) return toast('ยังโหลดรายการไม่สำเร็จ ลองกดปุ่มซิงก์ใหม่อีกครั้ง');
+
+  const { site, kind, items } = syncPayload;
+  $('#sync-title').textContent = `ซิงก์จาก ${site}`;
+  els.syncError.hidden = true;
+  if (kind === 'list') {
+    const matched = items.map((item, i) => ({ item, i, x: matchSeries(item) })).filter((r) => r.x);
+    $('#sync-note').textContent = matched.length
+      ? `หน้านี้มี ${items.length} เรื่อง ตรงกับที่คุณติดตาม ${matched.length} เรื่อง`
+      : `หน้านี้มี ${items.length} เรื่อง แต่ไม่มีเรื่องที่คุณติดตามอยู่ ลองกดปุ่มจากหน้าของเรื่องนั้นโดยตรง`;
+    els.syncList.innerHTML = matched.map(({ item, i, x }) => `
+      <label class="sync-row">
+        <input type="checkbox" name="pick" value="${i}" data-url="${esc(x.url)}" checked>
+        <span><b>${esc(x.title)}</b><span class="meta">${esc(syncDetail(item, x))}</span></span>
+      </label>`).join('');
+    $('#sync-save').hidden = !matched.length;
+  } else {
+    const item = items[0];
+    const match = matchSeries(item);
+    const options = state.series.map(derive).sort((a, b) => a.title.localeCompare(b.title, 'th'))
+      .map((x) => `<option value="${esc(x.url)}"${x.url === match?.url ? ' selected' : ''}>${esc(x.title)}</option>`).join('');
+    $('#sync-note').textContent = item.title;
+    els.syncList.innerHTML = `
+      <p class="meta">${esc(syncDetail(item, match))}</p>
+      <label>บันทึกเป็น
+        <select name="target"><option value="">เพิ่มเป็นเรื่องใหม่</option>${options}</select>
+      </label>
+      ${item.read != null ? `<label class="sync-row"><input type="checkbox" name="read" checked><span>อ่านถึงตอนที่ ${fmtNum(item.read)} แล้ว</span></label>` : ''}`;
+    $('#sync-save').hidden = false;
+  }
+  if (els.sync.open) els.sync.close();
+  els.sync.showModal();
+}
+
+async function saveSync() {
+  if (!requireWrite()) return;
+  const { site, kind, items } = syncPayload;
+  const form = els.syncForm.elements;
+  let picks;
+  if (kind === 'list') {
+    picks = [...els.syncList.querySelectorAll('[name=pick]:checked')].map((c) => ({ url: c.dataset.url, item: items[c.value] }));
+  } else {
+    picks = [{ url: form.target.value || items[0].seriesUrl, item: items[0] }];
+  }
+  if (!picks.length) {
+    els.syncError.textContent = 'เลือกอย่างน้อยหนึ่งเรื่อง';
+    els.syncError.hidden = false;
+    return;
+  }
+
+  const btn = $('#sync-save');
+  btn.setAttribute('aria-busy', 'true');
+  const now = new Date().toISOString();
+  const known = state.data;
+  try {
+    const manual = await mutateFile('manual.json', (m) => {
+      const next = { ...(m || {}) };
+      picks.forEach(({ url, item }) => { next[url] = mergeSeries(next[url] || known[url], item, site, now); });
+      return next;
+    }, `Sync ${picks.length} series from ${site}`);
+
+    // Synced series are marked manual so the scheduled job stops requesting them.
+    const isDone = (list) => picks.every(({ url }) => list.some((s) => s.url === url && s.manual));
+    if (!isDone(state.series)) {
+      const saved = await mutateFile('series.json', (s) => {
+        const list = (s?.series || []).map((x) => (picks.some((p) => p.url === x.url) ? { ...x, manual: true } : x));
+        picks.forEach(({ url }) => { if (!list.some((x) => x.url === url)) list.push({ url, addedAt: now, manual: true }); });
+        return { series: list };
+      }, 'Mark synced series');
+      state.series = saved.series;
+    }
+
+    const { url, item } = picks[0];
+    if (form.read?.checked && item.read > (state.progress[url] ?? 0)) {
+      state.progress = await mutateFile('progress.json', (p) => ({ ...(p || {}), [url]: item.read }), `Read ${fmtNum(item.read)}`);
+    }
+    state.data = { ...state.data, ...manual };
+    els.sync.close();
+    renderBanner();
+    render();
+    toast(`ซิงก์แล้ว ${picks.length} เรื่อง`);
+  } catch (err) {
+    els.syncError.textContent = `ซิงก์ไม่สำเร็จ (${err.detail || err.message})`;
+    els.syncError.hidden = false;
+  } finally {
+    btn.removeAttribute('aria-busy');
   }
 }
 
@@ -539,7 +681,29 @@ document.addEventListener('keydown', (e) => {
 
 els.banner.addEventListener('click', (e) => {
   if (e.target.closest('[data-act="settings"]')) openSettings();
+  if (e.target.closest('[data-act="install"]')) els.install.showModal();
 });
+
+const syncLink = bookmarklet(location.origin + location.pathname);
+$('#sync-link').href = syncLink;
+$('#sync-link').addEventListener('click', (e) => {
+  e.preventDefault();
+  toast('ลากปุ่มนี้ไปไว้ที่แถบ bookmark แล้วไปกดตอนเปิดเว็บการ์ตูน');
+});
+$('#sync-copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(syncLink);
+    toast('คัดลอกโค้ดปุ่มแล้ว');
+  } catch {
+    toast('คัดลอกไม่ได้ เบราว์เซอร์ไม่อนุญาต');
+  }
+});
+$('#btn-sync').addEventListener('click', () => els.install.showModal());
+$('#install-close').addEventListener('click', () => els.install.close());
+$('#sync-cancel').addEventListener('click', () => els.sync.close());
+els.syncForm.addEventListener('submit', (e) => { e.preventDefault(); saveSync(); });
+els.syncForm.addEventListener('input', () => { els.syncError.hidden = true; });
+window.addEventListener('hashchange', openSyncFromHash);
 
 els.addForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -635,4 +799,4 @@ setInterval(() => { if (document.visibilityState === 'visible') load({ quiet: tr
 
 applyTheme(store.get('mt-theme', null));
 render();
-load();
+load().then(openSyncFromHash);
