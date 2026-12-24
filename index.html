@@ -8,7 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e2564a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z'/><path d='M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/style.css?v=4">
+  <link rel="stylesheet" href="assets/style.css?v=6">
 </head>
 <body>
   <header class="topbar">
@@ -60,16 +60,27 @@
       </div>
       <div class="toolbar-right">
         <input id="search" type="search" placeholder="ค้นหาชื่อเรื่อง" aria-label="ค้นหาชื่อเรื่อง">
-        <select id="sort" aria-label="เรียงลำดับ">
-          <option value="updated">อัปเดตล่าสุด</option>
-          <option value="unread">ค้างอ่านเยอะสุด</option>
-          <option value="name">ชื่อ ก–ฮ / A–Z</option>
-          <option value="added">เพิ่มล่าสุด</option>
-        </select>
       </div>
     </div>
 
-    <section id="grid" class="grid" aria-live="polite"></section>
+    <div class="table-wrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th class="num col-no">#</th>
+            <th data-sort="title"><button>ชื่อเรื่อง</button></th>
+            <th data-sort="site" class="col-site"><button>เว็บ</button></th>
+            <th data-sort="read" class="num"><button>อ่านถึง</button></th>
+            <th data-sort="latest" class="num"><button>ล่าสุด</button></th>
+            <th data-sort="unread" class="num col-unread"><button>ค้าง</button></th>
+            <th data-sort="updated" class="col-updated"><button>อัปเดต</button></th>
+            <th class="col-read">อ่าน</th>
+            <th class="col-sync">ซิงก์</th>
+          </tr>
+        </thead>
+        <tbody id="grid"></tbody>
+      </table>
+    </div>
     <div id="empty" class="empty" hidden></div>
   </main>
 
@@ -104,6 +115,7 @@
       </label>
       <p id="progress-error" class="field-error" hidden></p>
       <div class="dialog-actions">
+        <button type="button" class="btn ghost danger" id="progress-remove">ลบเรื่องนี้</button>
         <span class="spacer"></span>
         <button type="button" class="btn" id="progress-cancel">ยกเลิก</button>
         <button type="submit" class="btn primary">บันทึก</button>
@@ -136,11 +148,12 @@
       <button type="button" class="btn" id="sync-copy">คัดลอกโค้ดปุ่ม</button>
       <span class="spacer"></span>
       <button type="button" class="btn" id="install-close">ปิด</button>
+      <a class="btn" id="install-open" target="_blank" rel="noopener" hidden>ติดตั้งแล้ว เปิดหน้าเรื่อง</a>
     </div>
   </dialog>
 
   <div id="toast" class="toast" role="status" hidden></div>
 
-  <script src="assets/app.js?v=5" type="module"></script>
+  <script src="assets/app.js?v=6" type="module"></script>
 </body>
 </html>

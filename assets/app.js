@@ -11,11 +11,11 @@ const AUTO_RELOAD_MS = 5 * 60 * 1000;
 
 const $ = (sel) => document.querySelector(sel);
 const els = {
-  grid: $('#grid'), empty: $('#empty'), banner: $('#banner'), toast: $('#toast'),
+  grid: $('#grid'), table: $('#table'), empty: $('#empty'), banner: $('#banner'), toast: $('#toast'),
   lastCheck: $('#last-check'), refresh: $('#btn-refresh'),
   addForm: $('#add-form'), addUrl: $('#add-url'), addError: $('#add-error'),
   statTotal: $('#stat-total'), statNew: $('#stat-new'), statUnread: $('#stat-unread'),
-  search: $('#search'), sort: $('#sort'),
+  search: $('#search'),
   settings: $('#settings'), settingsForm: $('#settings-form'), settingsError: $('#settings-error'),
   sync: $('#sync-dialog'), syncForm: $('#sync-form'), syncList: $('#sync-list'), syncError: $('#sync-error'),
   install: $('#install-dialog'),
@@ -183,9 +183,8 @@ const state = {
   loading: false,
   lastLoad: 0,
   filter: store.get('mt-filter', 'all'),
-  sort: store.get('mt-sort', 'updated'),
+  sort: store.get('mt-table-sort', { key: 'updated', dir: -1 }),
   query: '',
-  openMenu: null,
 };
 
 function derive(item) {
@@ -268,82 +267,56 @@ function renderBanner(error) {
   b.hidden = false;
 }
 
-function cardHtml(x) {
-  const cover = x.d?.cover
-    ? `<img src="${esc(x.d.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`
-    : '';
-  const initial = esc((x.title.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase());
-
-  let badge = '';
-  let meta = '';
-  let actions = '';
+function rowHtml(x, i) {
   const seriesLink = x.d?.seriesUrl || x.url;
+  const open = (url, label, extra = '') => `<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener"${extra}>${label}</a>`;
+  let note = '';
+  let read = open(seriesLink, 'เปิด');
 
-  if (x.status === 'pending' && x.manual) {
-    badge = '<span class="badge pending">รอซิงก์</span>';
-    meta = `${x.read ? `<div class="meta">อ่านถึง ตอนที่ ${fmtNum(x.read)}</div>` : ''}<div class="meta">เปิดหน้าเรื่องแล้วกดปุ่มซิงก์</div>`;
-    actions = `<a class="btn sm" href="${esc(seriesLink)}" target="_blank" rel="noopener">เปิดหน้าเรื่อง</a>`;
-  } else if (x.status === 'pending') {
-    badge = '<span class="badge pending">รอดึงข้อมูล</span>';
-    meta = '<div class="meta">ระบบจะดึงข้อมูลภายในไม่กี่นาที</div>';
-    actions = `<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">เปิดลิงก์</a>`;
-  } else if (x.status === 'error') {
-    badge = '<span class="badge err">ดึงข้อมูลไม่ได้</span>';
-    meta = `<div class="meta err">${esc(x.d.error)}</div>`;
-    actions = `<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">เปิดลิงก์</a>`;
-  } else {
-    const n = x.unread.length;
-    badge = n ? `<span class="badge">+${n} ตอนใหม่</span>` : '';
-    meta = `<div class="meta">ล่าสุด ${esc(x.latest.name)}${x.updated ? ` · ${esc(relTime(x.updated))}` : ''}</div>`;
-    if (n) {
-      meta += `<div class="meta">${x.read ? `อ่านถึง ตอนที่ ${fmtNum(x.read)}` : 'ยังไม่เริ่มอ่าน'}</div>`;
-      // Chapters known only from a list page have no link yet; send the reader to the series page.
-      const readNext = x.next.url
-        ? `<a class="btn sm read-next" href="${esc(x.next.url)}" target="_blank" rel="noopener" data-act="read" data-num="${x.next.num}">อ่านต่อ ตอน ${fmtNum(x.next.num)}</a>`
-        : `<a class="btn sm read-next" href="${esc(seriesLink)}" target="_blank" rel="noopener">ไปหาตอน ${fmtNum(x.next.num)}</a>`;
-      actions = `
-        ${readNext}
-        <button class="btn sm square" data-act="caught-up" title="อ่านทันแล้ว" aria-label="ทำเครื่องหมายว่าอ่านทันแล้ว">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
-        </button>`;
-    } else {
-      meta += '<div class="meta ok">✓ อ่านทันแล้ว</div>';
-      actions = `<a class="btn sm" href="${esc(x.latest.url || seriesLink)}" target="_blank" rel="noopener">เปิดตอนล่าสุด</a>`;
+  if (x.status === 'ok') {
+    if (x.next?.url) {
+      read = open(x.next.url, `อ่าน ${fmtNum(x.next.num)}`, ` data-act="read" data-num="${x.next.num}"`);
+    } else if (!x.next && x.latest.url) {
+      read = open(x.latest.url, 'เปิด');
     }
-    if (x.d.syncedAt) meta += `<div class="meta">ซิงก์ ${esc(relTime(x.d.syncedAt))}</div>`;
-    if (x.d.error) meta += '<div class="meta err">เช็ครอบล่าสุดไม่สำเร็จ</div>';
+    if (x.d.error) note = 'เช็ครอบล่าสุดไม่สำเร็จ';
+  } else {
+    note = x.status === 'error' ? x.d.error : x.manual ? 'รอซิงก์' : 'รอดึงข้อมูล';
   }
 
-  const menuOpen = state.openMenu === x.url;
-  const menu = menuOpen ? `
-    <div class="menu" role="menu">
-      ${x.status === 'ok' ? '<button data-act="set-progress" role="menuitem">ตั้งตอนที่อ่านถึง…</button>' : ''}
-      <a href="${esc(seriesLink)}" target="_blank" rel="noopener" role="menuitem">เปิดหน้าเรื่อง</a>
-      <button data-act="remove" class="danger" role="menuitem">ลบออกจากรายการ</button>
-    </div>` : '';
-
   return `
-    <article class="card${x.unread.length ? ' has-new' : ''}" data-url="${esc(x.url)}">
-      <a class="cover" href="${esc(seriesLink)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-        <span class="fallback">${initial}</span>${cover}${badge}
-      </a>
-      <button class="menu-btn" data-act="menu" aria-label="ตัวเลือกเพิ่มเติม" aria-expanded="${menuOpen}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
-      </button>
-      ${menu}
-      <div class="card-body">
-        <div class="site">${esc(x.site)}</div>
-        <a class="title" href="${esc(seriesLink)}" target="_blank" rel="noopener" title="${esc(x.title)}">${esc(x.title)}</a>
-        ${meta}
-        <div class="card-actions">${actions}</div>
-      </div>
-    </article>`;
+    <tr data-url="${esc(x.url)}"${x.unread.length ? ' class="has-new"' : ''}>
+      <td class="num col-no">${i + 1}</td>
+      <td class="col-title">
+        <a href="${esc(seriesLink)}" target="_blank" rel="noopener" title="${esc(x.title)}">${esc(x.title)}</a>
+        ${note ? `<span class="note">${esc(note)}</span>` : ''}
+      </td>
+      <td class="col-site">${esc(x.site)}</td>
+      <td class="num"><button class="cell-btn" data-act="edit" title="แก้ตอนที่อ่านถึง หรือลบเรื่อง">${x.read ? fmtNum(x.read) : '–'}</button></td>
+      <td class="num">${x.latest ? fmtNum(x.latest.num) : '–'}</td>
+      <td class="num col-unread">${x.unread.length
+        ? `<button class="cell-btn new" data-act="caught-up" title="กดเพื่อบันทึกว่าอ่านทันแล้ว">+${x.unread.length}</button>`
+        : x.latest ? '<span class="ok">✓</span>' : '–'}</td>
+      <td class="col-updated">${x.latest ? esc(relTime(x.updated)) : '–'}</td>
+      <td class="col-read">${read}</td>
+      <td class="col-sync"><a class="btn sm" href="${esc(seriesLink)}" target="_blank" rel="noopener" data-act="sync" title="เปิดหน้าเรื่องเพื่อซิงก์" aria-label="ซิงก์ ${esc(x.title)}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg><span>ซิงก์</span>
+      </a></td>
+    </tr>`;
 }
+
+const SORT_VALUES = {
+  title: (x) => x.title,
+  site: (x) => x.site,
+  read: (x) => x.read,
+  latest: (x) => x.latest?.num ?? -1,
+  unread: (x) => x.unread.length,
+  updated: (x) => (x.latest ? toSortable(x.updated) : 0),
+};
 
 function render() {
   if (!state.loaded) {
-    els.grid.innerHTML = Array.from({ length: 4 }, () =>
-      '<article class="card skeleton"><div class="cover"></div><div class="card-body"><div class="line"></div><div class="line" style="width:60%"></div></div></article>').join('');
+    els.grid.innerHTML = '<tr><td colspan="9" class="muted">กำลังโหลด…</td></tr>';
     return;
   }
 
@@ -365,16 +338,18 @@ function render() {
   const q = state.query.trim().toLowerCase();
   if (q) list = list.filter((x) => `${x.title} ${x.site}`.toLowerCase().includes(q));
 
-  const byUpdated = (a, b) => toSortable(b.updated) - toSortable(a.updated);
-  const sorters = {
-    updated: (a, b) => (b.unread.length > 0) - (a.unread.length > 0) || byUpdated(a, b),
-    unread: (a, b) => b.unread.length - a.unread.length || byUpdated(a, b),
-    name: (a, b) => a.title.localeCompare(b.title, 'th'),
-    added: (a, b) => toSortable(b.addedAt) - toSortable(a.addedAt),
-  };
-  list = [...list].sort(sorters[state.sort] || sorters.updated);
+  const { key, dir } = state.sort;
+  const value = SORT_VALUES[key] || SORT_VALUES.updated;
+  list = [...list].sort((a, b) => {
+    const [x, y] = [value(a), value(b)];
+    return (typeof x === 'string' ? x.localeCompare(y, 'th') : x - y) * dir || a.title.localeCompare(b.title, 'th');
+  });
+  document.querySelectorAll('th[data-sort]').forEach((th) => {
+    th.setAttribute('aria-sort', th.dataset.sort !== key ? 'none' : dir > 0 ? 'ascending' : 'descending');
+  });
 
-  els.grid.innerHTML = list.map(cardHtml).join('');
+  els.grid.innerHTML = list.map(rowHtml).join('');
+  els.table.hidden = !list.length;
 
   if (!all.length) {
     els.empty.innerHTML = '<h3>เริ่มติดตามการ์ตูนเรื่องแรก</h3><p>วางลิงก์ตอนไหนก็ได้ในช่องด้านบน แล้วกด "เพิ่มเรื่อง"</p>';
@@ -498,6 +473,19 @@ async function removeSeries(url) {
 // ---------- sync button ----------
 
 let syncPayload = null;
+let justSynced = false;
+
+// The bookmark opens the tracker in a tab of its own. If another tracker tab is
+// already open it refreshes itself, and this one closes to get out of the way.
+const tabs = 'BroadcastChannel' in window ? new BroadcastChannel('manga-tracker') : null;
+tabs?.addEventListener('message', (e) => {
+  if (e.data === 'synced') {
+    tabs.postMessage('refreshed');
+    load({ quiet: true });
+  } else if (e.data === 'refreshed' && justSynced) {
+    setTimeout(() => window.close(), 1200);
+  }
+});
 
 function matchSeries(item) {
   const url = urlKey(item.seriesUrl);
@@ -528,6 +516,7 @@ async function openSyncFromHash() {
   }
   if (!state.loaded) return toast('ยังโหลดรายการไม่สำเร็จ ลองกดปุ่มซิงก์ใหม่อีกครั้ง');
 
+  store.set('mt-sync-ready', true);
   const { site, kind, items } = syncPayload;
   $('#sync-title').textContent = `ซิงก์จาก ${site}`;
   els.syncError.hidden = true;
@@ -607,6 +596,8 @@ async function saveSync() {
     renderBanner();
     render();
     toast(`ซิงก์แล้ว ${picks.length} เรื่อง`);
+    justSynced = true;
+    tabs?.postMessage('synced');
   } catch (err) {
     els.syncError.textContent = `ซิงก์ไม่สำเร็จ (${err.detail || err.message})`;
     els.syncError.hidden = false;
@@ -623,7 +614,6 @@ function openProgressDialog(url) {
   $('#progress-title').textContent = x.title;
   const input = els.progressForm.elements.chapter;
   input.value = x.read || '';
-  input.max = x.latest?.num ?? '';
   els.progressError.hidden = true;
   els.progressDialog.showModal();
   input.select();
@@ -648,18 +638,10 @@ function applyTheme(theme) {
 
 els.grid.addEventListener('click', (e) => {
   const actEl = e.target.closest('[data-act]');
-  const card = e.target.closest('.card');
-  if (!actEl || !card) return;
-  const url = card.dataset.url;
+  const row = e.target.closest('tr[data-url]');
+  if (!actEl || !row) return;
+  const url = row.dataset.url;
   const act = actEl.dataset.act;
-
-  if (act === 'menu') {
-    e.stopPropagation();
-    state.openMenu = state.openMenu === url ? null : url;
-    render();
-    return;
-  }
-  state.openMenu = null;
 
   if (act === 'read') {
     // Let the link open normally (keeps popup blockers happy), then save.
@@ -668,28 +650,38 @@ els.grid.addEventListener('click', (e) => {
   } else if (act === 'caught-up') {
     const x = derive(state.series.find((s) => s.url === url));
     setProgress(url, x.latest.num);
-  } else if (act === 'set-progress') {
-    render();
+  } else if (act === 'edit') {
     openProgressDialog(url);
-  } else if (act === 'remove') {
-    render();
-    removeSeries(url);
+  } else if (act === 'sync' && !store.get('mt-sync-ready', false)) {
+    // The page alone can't sync anything until the bookmark button is installed.
+    e.preventDefault();
+    openInstall(actEl.href);
   }
 });
 
-document.addEventListener('click', (e) => {
-  if (state.openMenu && !e.target.closest('.menu')) {
-    state.openMenu = null;
-    render();
-  }
+els.table.querySelector('thead').addEventListener('click', (e) => {
+  const key = e.target.closest('th[data-sort]')?.dataset.sort;
+  if (!key) return;
+  const text = key === 'title' || key === 'site';
+  state.sort = { key, dir: state.sort.key === key ? -state.sort.dir : text ? 1 : -1 };
+  store.set('mt-table-sort', state.sort);
+  render();
 });
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && state.openMenu) { state.openMenu = null; render(); }
+
+function openInstall(seriesUrl) {
+  const go = $('#install-open');
+  go.hidden = !seriesUrl;
+  if (seriesUrl) go.href = seriesUrl;
+  els.install.showModal();
+}
+$('#install-open').addEventListener('click', () => {
+  store.set('mt-sync-ready', true);
+  els.install.close();
 });
 
 els.banner.addEventListener('click', (e) => {
   if (e.target.closest('[data-act="settings"]')) openSettings();
-  if (e.target.closest('[data-act="install"]')) els.install.showModal();
+  if (e.target.closest('[data-act="install"]')) openInstall();
 });
 
 const syncLink = bookmarklet(location.origin + location.pathname);
@@ -706,7 +698,7 @@ $('#sync-copy').addEventListener('click', async () => {
     toast('คัดลอกไม่ได้ เบราว์เซอร์ไม่อนุญาต');
   }
 });
-$('#btn-sync').addEventListener('click', () => els.install.showModal());
+$('#btn-sync').addEventListener('click', () => openInstall());
 $('#install-close').addEventListener('click', () => els.install.close());
 $('#sync-cancel').addEventListener('click', () => els.sync.close());
 els.syncForm.addEventListener('submit', (e) => { e.preventDefault(); saveSync(); });
@@ -726,8 +718,6 @@ document.querySelectorAll('.chip').forEach((chip) => chip.addEventListener('clic
   store.set('mt-filter', state.filter);
   render();
 }));
-els.sort.value = state.sort;
-els.sort.addEventListener('change', () => { state.sort = els.sort.value; store.set('mt-sort', state.sort); render(); });
 els.search.addEventListener('input', () => { state.query = els.search.value; render(); });
 
 els.refresh.addEventListener('click', () => load());
@@ -784,6 +774,10 @@ els.settingsForm.addEventListener('submit', async (e) => {
 });
 els.settingsForm.addEventListener('input', () => { els.settingsError.hidden = true; });
 
+$('#progress-remove').addEventListener('click', () => {
+  els.progressDialog.close();
+  removeSeries(progressTarget);
+});
 $('#progress-cancel').addEventListener('click', () => els.progressDialog.close());
 els.progressForm.addEventListener('submit', (e) => {
   e.preventDefault();
