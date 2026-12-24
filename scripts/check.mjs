@@ -1,7 +1,7 @@
 // Reads series.json, fetches every series page, and writes data.json.
 // Runs in GitHub Actions on a schedule; no dependencies beyond Node 20+.
 //
-// Supported: any WordPress site on the "MangaReader" theme (manga-zaa.net,
+// Supported: any WordPress site on the "MangaReader" theme (such as
 // สดใสเมะ.com and many other Thai manga sites). Chapter pages link to the series
 // page via div.allc, and series pages list chapters in #chapterlist.
 import { readFile, writeFile } from 'node:fs/promises';
@@ -70,7 +70,7 @@ function parseDate(text) {
 const SERIES_DIRS = 'manga|series|komik|comics|webtoon|manhwa';
 const isSeriesUrl = (url) => new RegExp(`/(${SERIES_DIRS})/[^/]+/?$`).test(new URL(url).pathname);
 
-// "manga-zaa.net", "สดใสเมะ.com"
+// "black-manga.com", "สดใสเมะ.com"
 const siteName = (url) => domainToUnicode(new URL(url).hostname).replace(/^www\./, '');
 
 // Chapter pages link back to their series via "All chapters are in ..." (div.allc) or the breadcrumb.
