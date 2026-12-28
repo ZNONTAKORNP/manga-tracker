@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>Manga Tracker Auto-Sync</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="pop-header">
+    <div class="pop-brand">
+      <span class="pop-logo" aria-hidden="true">✦</span>
+      <div>
+        <h1>Manga Tracker</h1>
+        <p id="pop-sub">กำลังโหลดสถานะ…</p>
+      </div>
+    </div>
+    <a id="open-webapp" class="btn-icon" href="https://znontakornp.github.io/manga-tracker/" target="_blank" rel="noopener" title="เปิดหน้าเว็บเต็ม">↗</a>
+  </header>
+
+  <section class="sync-card">
+    <div class="sync-top">
+      <div class="interval-box">
+        <label for="interval-select">Auto-Sync</label>
+        <select id="interval-select">
+          <option value="60">ทุก 1 ชม.</option>
+          <option value="120">ทุก 2 ชม.</option>
+          <option value="240" selected>ทุก 4 ชม.</option>
+          <option value="360">ทุก 6 ชม.</option>
+          <option value="720">ทุก 12 ชม.</option>
+        </select>
+      </div>
+      <button type="button" id="btn-sync-now" class="btn-gemini">ซิงก์ตอนนี้</button>
+    </div>
+    <div id="pop-progress-wrap" class="pop-progress" hidden>
+      <div class="pop-progress-text" id="pop-progress-text">กำลังเช็คตอนใหม่…</div>
+      <div class="pop-track"><div class="pop-fill" id="pop-progress-fill"></div></div>
+    </div>
+    <div id="next-alarm-info" class="alarm-note"></div>
+  </section>
+
+  <section id="token-warning" class="warn-box" hidden>
+    <p>ยังไม่ได้เชื่อม GitHub Token (เปิดหน้าเว็บ Manga Tracker เพื่อซิงก์ Token อัตโนมัติ หรือกรอกด้านล่าง)</p>
+    <div class="token-row">
+      <input type="password" id="token-input" placeholder="github_pat_…">
+      <button type="button" id="btn-save-token" class="btn-tonal">บันทึก</button>
+    </div>
+  </section>
+
+  <section class="ready-section">
+    <div class="section-head">
+      <h2>พร้อมอ่านต่อ</h2>
+      <span id="ready-badge" class="pill-count">0</span>
+    </div>
+    <div id="ready-list" class="ready-list"></div>
+  </section>
+
+  <footer class="pop-footer">
+    <button type="button" id="btn-grant-host" class="btn-link">+ อนุญาตเว็บมังงะในแท็บปัจจุบัน</button>
+    <span id="grant-msg" class="grant-msg"></span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

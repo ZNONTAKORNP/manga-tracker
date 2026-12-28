@@ -1,0 +1,88 @@
+/* Strictly namespaced styles injected on MangaReader sites */
+
+.mt-gemini-inline-wrap {
+  margin: 10px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mt-gemini-pill {
+  appearance: none;
+  border: 1px solid rgba(124, 77, 255, 0.45);
+  border-radius: 999px;
+  padding: 7px 15px;
+  background: linear-gradient(135deg, #2b7de9 0%, #7c4dff 55%, #db3eb1 100%);
+  color: #ffffff !important;
+  font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(102, 88, 246, 0.28);
+  transition: filter 0.16s ease, transform 0.14s ease;
+}
+
+.mt-gemini-pill:hover {
+  filter: brightness(1.08);
+}
+
+.mt-gemini-pill:active {
+  transform: scale(0.97);
+}
+
+.mt-gemini-pill.tracked {
+  background: rgba(19, 138, 82, 0.92);
+  border-color: rgba(88, 214, 154, 0.45);
+  box-shadow: 0 3px 10px rgba(19, 138, 82, 0.22);
+}
+
+.mt-gemini-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 2147483646;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 15px;
+  border-radius: 999px;
+  background: rgba(20, 23, 31, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(124, 172, 248, 0.28);
+  color: #f1f4fb;
+  font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.mt-gemini-toast.mt-hide {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.mt-gemini-sparkle {
+  background: linear-gradient(135deg, #60a5fa, #a78bfa, #f472b6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: 15px;
+}
+
+.mt-gemini-undo {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mt-gemini-undo:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
