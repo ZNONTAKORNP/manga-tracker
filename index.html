@@ -3,157 +3,444 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
-  <title>Manga Tracker</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e2564a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z'/><path d='M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z'/></svg>">
+  <title>Manga Tracker — Gemini Edition</title>
+  <script>
+    try {
+      const legacy = localStorage.getItem('mt-theme');
+      let saved = localStorage.getItem('color-scheme');
+      if (!saved && legacy) {
+        const parsed = JSON.parse(legacy);
+        if (parsed === 'light' || parsed === 'dark') {
+          saved = parsed;
+          localStorage.setItem('color-scheme', parsed);
+        }
+      }
+      document.querySelector('meta[name="color-scheme"]').content =
+        (saved === 'light' || saved === 'dark') ? saved : 'light dark';
+    } catch {}
+  </script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%234285F4'/><stop offset='55%' stop-color='%238B5CF6'/><stop offset='100%' stop-color='%23EC4899'/></linearGradient></defs><rect width='32' height='32' rx='9' fill='url(%23g)'/><path d='M16 6.5c.8 4.4 5.1 8.7 9.5 9.5-4.4.8-8.7 5.1-9.5 9.5-.8-4.4-5.1-8.7-9.5-9.5 4.4-.8 8.7-5.1 9.5-9.5z' fill='white'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/style.css?v=6">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/style.css?v=10">
 </head>
 <body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
   <header class="topbar">
-    <div class="brand">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/></svg>
-      <span>Manga Tracker</span>
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5C12.9 7.8 16.2 11.1 21.5 12C16.2 12.9 12.9 16.2 12 21.5C11.1 16.2 7.8 12.9 2.5 12C7.8 11.1 11.1 7.8 12 2.5Z" fill="url(#sparkle-grad)"/>
+            <defs>
+              <linearGradient id="sparkle-grad" x1="2.5" y1="2.5" x2="21.5" y2="21.5" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4285F4"/>
+                <stop offset="0.52" stop-color="#8B5CF6"/>
+                <stop offset="1" stop-color="#EC4899"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <div class="brand-copy">
+          <span class="brand-title">Manga Tracker</span>
+          <span id="last-check" class="brand-sub">กำลังโหลดข้อมูล…</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="btn-ext-sync" class="pill-btn sync-pill" title="ซิงก์ตอนล่าสุดอัตโนมัติ">
+          <span class="status-dot" id="ext-dot" aria-hidden="true"></span>
+          <svg class="icon-sync" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/>
+            <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>
+          </svg>
+          <span id="ext-sync-label">Auto-Sync 4 ชม.</span>
+        </button>
+
+        <button type="button" id="btn-refresh" class="icon-btn" title="รีเฟรชข้อมูลจาก GitHub" aria-label="รีเฟรชข้อมูลจาก GitHub">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <path d="M21 3v6h-6"/>
+          </svg>
+        </button>
+
+        <button type="button" id="btn-theme" class="icon-btn" title="สลับโหมดสี" aria-label="สลับโหมดสี">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3a6.36 6.36 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+
+        <button type="button" id="btn-settings" class="icon-btn" title="ตั้งค่า GitHub และการแสดงผล" aria-label="ตั้งค่า GitHub และการแสดงผล">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
     </div>
-    <div class="topbar-right">
-      <span id="last-check" class="muted small"></span>
-      <button id="btn-refresh" class="icon-btn" title="โหลดข้อมูลใหม่" aria-label="โหลดข้อมูลใหม่">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
-      </button>
-      <button id="btn-sync" class="icon-btn" title="ปุ่มซิงก์" aria-label="ปุ่มซิงก์">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7v14l-6-4-6 4V7a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4z"/></svg>
-      </button>
-      <button id="btn-theme" class="icon-btn" title="สลับธีม" aria-label="สลับธีม">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
-      </button>
-      <button id="btn-settings" class="icon-btn" title="ตั้งค่า" aria-label="ตั้งค่า">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.9.5 1.9 3.1 0 3.5a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.9-3 1.9-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.9-.4-1.9-3 0-3.5a1.7 1.7 0 0 0 1-2.5c-.9-1.6.9-3.3 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg>
-      </button>
+
+    <div id="sync-progress-bar" class="sync-bar" hidden>
+      <div class="sync-bar-inner">
+        <span class="sync-bar-text" id="sync-progress-text">กำลังซิงก์ข้อมูลตอนล่าสุด…</span>
+        <span class="sync-bar-pct" id="sync-progress-pct">0%</span>
+      </div>
+      <div class="sync-track"><div class="sync-fill" id="sync-progress-fill"></div></div>
     </div>
   </header>
 
-  <main class="wrap">
+  <main class="container">
     <div id="banner" class="banner" hidden></div>
 
-    <form id="add-form" class="add-row">
-      <input id="add-url" type="url" inputmode="url" autocomplete="off" required
-             placeholder="วางลิงก์การ์ตูน (ตอนไหนก็ได้ หรือหน้าเรื่อง)">
-      <button type="submit" class="btn primary">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        เพิ่มเรื่อง
-      </button>
-    </form>
-    <p id="add-error" class="field-error" hidden></p>
-
-    <section class="stats">
-      <div class="stat"><span class="stat-label">ติดตามอยู่</span><span id="stat-total" class="stat-value">–</span></div>
-      <div class="stat"><span class="stat-label">มีตอนใหม่</span><span id="stat-new" class="stat-value accent">–</span></div>
-      <div class="stat"><span class="stat-label">ตอนค้างอ่าน</span><span id="stat-unread" class="stat-value">–</span></div>
+    <!-- Hero Omnibox: Add Manga URL -->
+    <section class="hero-card" aria-label="เพิ่มการ์ตูนเรื่องใหม่">
+      <form id="add-form" class="omnibox" novalidate>
+        <span class="omnibox-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+        </span>
+        <input id="add-url" type="url" inputmode="url" autocomplete="off" required
+               placeholder="วางลิงก์หน้าเรื่อง หรือลิงก์ตอนที่อ่านล่าสุด เช่น https://www.black-manga.com/myst-might-mayhem/"
+               aria-label="ลิงก์การ์ตูนที่ต้องการติดตาม">
+        <button type="submit" class="btn-gemini" id="add-submit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>ติดตามเรื่องนี้</span>
+        </button>
+      </form>
+      <p id="add-error" class="field-error" hidden></p>
     </section>
 
-    <div class="toolbar">
-      <div class="chips" role="tablist">
-        <button class="chip on" data-filter="all" role="tab">ทั้งหมด</button>
-        <button class="chip" data-filter="new" role="tab">มีตอนใหม่</button>
-        <button class="chip" data-filter="caught" role="tab">อ่านทันแล้ว</button>
-      </div>
-      <div class="toolbar-right">
-        <input id="search" type="search" placeholder="ค้นหาชื่อเรื่อง" aria-label="ค้นหาชื่อเรื่อง">
-      </div>
-    </div>
+    <!-- Glanceable Stats Strip -->
+    <section class="stats-grid" aria-label="สรุปสถานะการอ่าน">
+      <button type="button" class="stat-card accent-card" data-filter-jump="reading-new">
+        <div class="stat-top">
+          <span class="stat-label">มีตอนใหม่พร้อมอ่านต่อ</span>
+          <span class="stat-badge">พร้อมอ่าน</span>
+        </div>
+        <div class="stat-main">
+          <span id="stat-reading-new" class="stat-value">–</span>
+          <span id="stat-reading-chapters" class="stat-sub">เรื่อง</span>
+        </div>
+      </button>
 
-    <div class="table-wrap">
-      <table id="table">
+      <button type="button" class="stat-card" data-filter-jump="caught">
+        <div class="stat-top">
+          <span class="stat-label">อ่านทันล่าสุดแล้ว</span>
+        </div>
+        <div class="stat-main">
+          <span id="stat-caught" class="stat-value">–</span>
+          <span class="stat-sub">เรื่อง</span>
+        </div>
+      </button>
+
+      <button type="button" class="stat-card" data-filter-jump="unstarted">
+        <div class="stat-top">
+          <span class="stat-label">รอระบุตอนที่อ่าน</span>
+        </div>
+        <div class="stat-main">
+          <span id="stat-unstarted" class="stat-value">–</span>
+          <span class="stat-sub">เรื่อง</span>
+        </div>
+      </button>
+
+      <button type="button" class="stat-card" data-filter-jump="all">
+        <div class="stat-top">
+          <span class="stat-label">ติดตามทั้งหมด</span>
+        </div>
+        <div class="stat-main">
+          <span id="stat-total" class="stat-value">–</span>
+          <span id="stat-total-chapters" class="stat-sub">เรื่อง</span>
+        </div>
+      </button>
+    </section>
+
+    <!-- Filter, Search, Sort & View Mode Toolbar -->
+    <section class="toolbar" aria-label="ตัวกรองและมุมมอง">
+      <div class="filter-pills" role="tablist" aria-label="กรองตามสถานะการอ่าน">
+        <button type="button" class="chip" data-filter="all" role="tab" aria-selected="true">
+          <span>ทั้งหมด</span><span class="count" id="count-all">0</span>
+        </button>
+        <button type="button" class="chip" data-filter="reading-new" role="tab" aria-selected="false">
+          <span>พร้อมอ่านต่อ</span><span class="count" id="count-reading-new">0</span>
+        </button>
+        <button type="button" class="chip" data-filter="caught" role="tab" aria-selected="false">
+          <span>อ่านทันแล้ว</span><span class="count" id="count-caught">0</span>
+        </button>
+        <button type="button" class="chip" data-filter="unstarted" role="tab" aria-selected="false">
+          <span>ยังไม่ตั้งตอน</span><span class="count" id="count-unstarted">0</span>
+        </button>
+      </div>
+
+      <div class="toolbar-controls">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input id="search" type="search" placeholder="ค้นหาชื่อเรื่อง (ไทย / อังกฤษ)…" aria-label="ค้นหาชื่อเรื่อง">
+        </div>
+
+        <label class="sort-select-wrap" aria-label="เรียงลำดับรายการ">
+          <select id="sort-select">
+            <option value="smart">เรียงอัจฉริยะ (พร้อมอ่านขึ้นก่อน)</option>
+            <option value="updated">อัปเดตตอนใหม่ล่าสุด</option>
+            <option value="unread">จำนวนตอนค้างอ่าน</option>
+            <option value="latest">เลขตอนล่าสุด</option>
+            <option value="title">ชื่อเรื่อง (A–Z / ก–ฮ)</option>
+          </select>
+        </label>
+
+        <div class="view-toggle" role="group" aria-label="สลับมุมมองการแสดงผล">
+          <button type="button" class="view-btn" data-view="cards" title="มุมมองการ์ดรูปปก" aria-label="มุมมองการ์ดรูปปก" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="7.5" height="7.5" rx="2"/>
+              <rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/>
+              <rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/>
+              <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>
+            </svg>
+          </button>
+          <button type="button" class="view-btn" data-view="table" title="มุมมองตาราง" aria-label="มุมมองตาราง" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 6h18M3 12h18M3 18h18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div id="sort-announcer" class="sr-only" role="status" aria-live="polite"></div>
+
+    <!-- Card Grid View -->
+    <section id="cards-view" class="cards-grid" aria-label="รายการการ์ตูนมุมมองการ์ด"></section>
+
+    <!-- Sortable Responsive Table View -->
+    <div id="table-view" class="table-wrapper" tabindex="0" role="region" aria-labelledby="manga-table-caption" hidden>
+      <table id="manga-table">
+        <caption id="manga-table-caption" class="sr-only">ตารางรายการการ์ตูนที่ติดตาม</caption>
         <thead>
           <tr>
-            <th class="num col-no">#</th>
-            <th data-sort="title"><button>ชื่อเรื่อง</button></th>
-            <th data-sort="site" class="col-site"><button>เว็บ</button></th>
-            <th data-sort="read" class="num"><button>อ่านถึง</button></th>
-            <th data-sort="latest" class="num"><button>ล่าสุด</button></th>
-            <th data-sort="unread" class="num col-unread"><button>ค้าง</button></th>
-            <th data-sort="updated" class="col-updated"><button>อัปเดต</button></th>
-            <th class="col-read">อ่าน</th>
-            <th class="col-sync">ซิงก์</th>
+            <th scope="col" class="col-no">#</th>
+            <th scope="col" data-sort="title" data-type="text">
+              <button type="button" aria-description="เรียงลำดับ">ชื่อเรื่อง <span class="sort-arrow" aria-hidden="true"></span></button>
+            </th>
+            <th scope="col" data-sort="read" data-type="number" class="num">
+              <button type="button" aria-description="เรียงลำดับ">อ่านถึง <span class="sort-arrow" aria-hidden="true"></span></button>
+            </th>
+            <th scope="col" data-sort="latest" data-type="number" class="num">
+              <button type="button" aria-description="เรียงลำดับ">ล่าสุด <span class="sort-arrow" aria-hidden="true"></span></button>
+            </th>
+            <th scope="col" data-sort="unread" data-type="number" class="num">
+              <button type="button" aria-description="เรียงลำดับ">สถานะ <span class="sort-arrow" aria-hidden="true"></span></button>
+            </th>
+            <th scope="col" data-sort="updated" data-type="number" class="col-updated">
+              <button type="button" aria-description="เรียงลำดับ">อัปเดต <span class="sort-arrow" aria-hidden="true"></span></button>
+            </th>
+            <th scope="col" class="col-actions">ดำเนินการ</th>
           </tr>
         </thead>
-        <tbody id="grid"></tbody>
+        <tbody id="table-body"></tbody>
       </table>
     </div>
-    <div id="empty" class="empty" hidden></div>
+
+    <div id="empty" class="empty-state" hidden></div>
   </main>
 
-  <dialog id="settings">
-    <form method="dialog" id="settings-form">
-      <h2>ตั้งค่าการเชื่อมต่อ GitHub</h2>
-      <p class="muted small">ใช้สำหรับบันทึกเรื่องที่ติดตามและตอนที่อ่านถึงลง repo ของคุณ ข้อมูลนี้เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น</p>
-      <div class="field-row">
-        <label>Owner <input name="owner" required placeholder="your-github-name"></label>
-        <label>Repo <input name="repo" required placeholder="manga-tracker"></label>
+  <!-- Chapter Picker & Reading Progress Modal -->
+  <dialog id="progress-dialog" closedby="any" aria-labelledby="progress-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div class="dialog-series-head">
+          <img id="progress-cover" class="dialog-cover" alt="" hidden>
+          <div>
+            <h1 id="progress-dialog-title" class="dialog-title">จัดการความคืบหน้า</h1>
+            <p id="progress-dialog-sub" class="dialog-sub"></p>
+          </div>
+        </div>
+        <button type="button" class="icon-btn close-btn" data-close-dialog="progress-dialog" aria-label="ปิดหน้าต่าง">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
-      <label>Branch <input name="branch" placeholder="main"></label>
-      <label>Personal access token
-        <input name="token" type="password" autocomplete="off" placeholder="github_pat_…">
-      </label>
-      <p class="muted small">สร้าง fine-grained token ที่ใช้ได้เฉพาะ repo นี้ ให้สิทธิ์ <b>Contents: Read and write</b></p>
-      <p id="settings-error" class="field-error" hidden></p>
-      <div class="dialog-actions">
-        <button type="button" class="btn ghost" id="settings-clear">ลบ token</button>
-        <span class="spacer"></span>
-        <button type="button" class="btn" id="settings-cancel">ยกเลิก</button>
-        <button type="submit" class="btn primary" id="settings-save">บันทึก</button>
-      </div>
-    </form>
-  </dialog>
 
-  <dialog id="progress-dialog">
-    <form method="dialog" id="progress-form">
-      <h2 id="progress-title">ตั้งตอนที่อ่านถึง</h2>
-      <label>อ่านถึงตอนที่
-        <input name="chapter" type="number" step="any" min="0" required>
-      </label>
-      <p id="progress-error" class="field-error" hidden></p>
-      <div class="dialog-actions">
-        <button type="button" class="btn ghost danger" id="progress-remove">ลบเรื่องนี้</button>
-        <span class="spacer"></span>
-        <button type="button" class="btn" id="progress-cancel">ยกเลิก</button>
-        <button type="submit" class="btn primary">บันทึก</button>
-      </div>
-    </form>
-  </dialog>
+      <form id="progress-form" method="dialog" class="dialog-body">
+        <div class="progress-input-row">
+          <label class="field-group grow">
+            <span>อ่านถึงตอนที่</span>
+            <div class="stepper-row">
+              <button type="button" class="btn-tonal sm" id="progress-dec" aria-label="ลด 1 ตอน">−1</button>
+              <input name="chapter" id="progress-input" type="number" step="any" min="0" required autofocus>
+              <button type="button" class="btn-tonal sm" id="progress-inc" aria-label="เพิ่ม 1 ตอน">+1</button>
+              <button type="button" class="btn-tonal sm" id="progress-max">อ่านทันล่าสุด</button>
+            </div>
+          </label>
+        </div>
+        <p id="progress-error" class="field-error" hidden></p>
 
-  <dialog id="sync-dialog">
-    <form method="dialog" id="sync-form">
-      <h2 id="sync-title">ซิงก์</h2>
-      <p id="sync-note" class="muted small"></p>
-      <div id="sync-list"></div>
-      <p id="sync-error" class="field-error" hidden></p>
-      <div class="dialog-actions">
-        <span class="spacer"></span>
-        <button type="button" class="btn" id="sync-cancel">ปิด</button>
-        <button type="submit" class="btn primary" id="sync-save">บันทึก</button>
-      </div>
-    </form>
-  </dialog>
+        <div class="chapter-picker-block">
+          <div class="chapter-picker-head">
+            <span>รายการตอนทั้งหมด (<span id="chapter-list-count">0</span> ตอน)</span>
+            <input type="search" id="chapter-search" placeholder="ค้นหาเลขตอน เช่น 120…" aria-label="ค้นหาเลขตอน">
+          </div>
+          <div id="chapter-list-box" class="chapter-list-box"></div>
+        </div>
 
-  <dialog id="install-dialog">
-    <h2>ปุ่มซิงก์</h2>
-    <p class="muted small">สำหรับเว็บที่ระบบเช็คอัตโนมัติไม่ได้ ติดตั้งครั้งเดียว แล้วกดตอนเปิดเว็บการ์ตูนอยู่</p>
-    <p><a id="sync-link" class="btn primary" href="#">ซิงก์ Manga Tracker</a></p>
-    <p class="small"><b>คอม:</b> ลากปุ่มสีแดงด้านบนไปวางที่แถบ bookmark ของเบราว์เซอร์</p>
-    <p class="small"><b>มือถือ:</b> กด "คัดลอกโค้ดปุ่ม" แล้วบันทึกหน้าไหนก็ได้เป็น bookmark จากนั้นแก้ bookmark นั้น เปลี่ยนชื่อเป็น "ซิงก์" และวางโค้ดแทนที่อยู่เว็บเดิม</p>
-    <p class="small"><b>หน้าที่กดได้:</b> หน้าแรกจะอัปเดตทุกเรื่องที่ติดตามอยู่ในหน้านั้น หน้าเรื่องจะได้รายการตอนครบ และหน้าอ่านตอนจะบันทึกตอนที่อ่านถึงด้วย</p>
-    <div class="dialog-actions">
-      <button type="button" class="btn" id="sync-copy">คัดลอกโค้ดปุ่ม</button>
-      <span class="spacer"></span>
-      <button type="button" class="btn" id="install-close">ปิด</button>
-      <a class="btn" id="install-open" target="_blank" rel="noopener" hidden>ติดตั้งแล้ว เปิดหน้าเรื่อง</a>
+        <div class="dialog-footer">
+          <button type="button" class="btn-danger-ghost" id="progress-remove">เลิกติดตามเรื่องนี้</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn-tonal" data-close-dialog="progress-dialog">ยกเลิก</button>
+          <button type="submit" class="btn-gemini" id="progress-save">บันทึกตอนที่อ่าน</button>
+        </div>
+      </form>
     </div>
   </dialog>
 
-  <div id="toast" class="toast" role="status" hidden></div>
+  <!-- Extension Auto-Sync Modal -->
+  <dialog id="extension-dialog" closedby="any" aria-labelledby="ext-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div>
+          <h1 id="ext-dialog-title" class="dialog-title">ระบบซิงก์อัตโนมัติทุก 4 ชั่วโมง</h1>
+          <p class="dialog-sub">ไม่ต้องกดปุ่ม Bookmarklet โค้ดยาวๆ อีกต่อไป</p>
+        </div>
+        <button type="button" class="icon-btn close-btn" data-close-dialog="extension-dialog" aria-label="ปิดหน้าต่าง">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
 
-  <script src="assets/app.js?v=6" type="module"></script>
+      <div class="dialog-body">
+        <div id="ext-connected-panel" class="ext-status-box connected" hidden>
+          <div class="ext-status-row">
+            <span class="badge-ok">เชื่อมต่อ Chrome Extension แล้ว</span>
+            <span id="ext-last-sync" class="muted-text"></span>
+          </div>
+          <p class="small-copy">ระบบกำลังเช็คตอนใหม่ให้ทุกๆ <strong id="ext-interval-label">4 ชั่วโมง</strong> ในพื้นหลัง และบันทึกเลขตอนอัตโนมัติทันทีที่คุณเปิดอ่านบนเว็บมังงะ</p>
+          <div class="ext-controls-row">
+            <label class="field-inline">
+              <span>ความถี่เช็คอัตโนมัติ</span>
+              <select id="ext-interval-select">
+                <option value="60">ทุก 1 ชั่วโมง</option>
+                <option value="120">ทุก 2 ชั่วโมง</option>
+                <option value="240" selected>ทุก 4 ชั่วโมง (แนะนำ)</option>
+                <option value="360">ทุก 6 ชั่วโมง</option>
+                <option value="720">ทุก 12 ชั่วโมง</option>
+              </select>
+            </label>
+            <button type="button" class="btn-gemini" id="ext-run-now">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
+              <span>ซิงก์ทั้ง 19 เรื่องตอนนี้เลย</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="ext-install-panel" class="ext-status-box">
+          <p class="small-copy">เนื่องจากเว็บมังงะอย่าง <code>black-manga.com</code> บล็อกบอทจากคลาวด์ เราจึงสร้าง <strong>Manga Tracker Auto-Sync Extension</strong> ไว้ในโฟลเดอร์โปรเจกต์ของคุณ เพื่อให้ Chrome เช็คตอนใหม่อัตโนมัติทุก 4 ชม. และจำตอนที่คุณเปิดอ่านให้เองโดยไม่ต้องกดปุ่มใดๆ</p>
+          <ol class="steps-list">
+            <li>เปิดแท็บใหม่ใน Chrome แล้วพิมพ์ <code>chrome://extensions</code></li>
+            <li>เปิดสวิตช์ <strong>Developer mode (โหมดนักพัฒนา)</strong> ที่มุมขวาบน</li>
+            <li>กดปุ่ม <strong>Load unpacked (โหลดส่วนขยายที่ยังไม่ได้แพ็ก)</strong> แล้วเลือกโฟลเดอร์ <code>extension</code> ที่อยู่ในโปรเจกต์ <code>03.manga-tracker/extension</code></li>
+            <li>กลับมาหน้านี้ ระบบจะเชื่อมต่อ Token ให้โดยอัตโนมัติทันที!</li>
+          </ol>
+        </div>
+
+        <div class="dialog-footer">
+          <span class="spacer"></span>
+          <button type="button" class="btn-tonal" data-close-dialog="extension-dialog">ปิด</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Settings Modal -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div>
+          <h1 id="settings-dialog-title" class="dialog-title">ตั้งค่าระบบและการเชื่อมต่อ GitHub</h1>
+          <p class="dialog-sub">ข้อมูลซิงก์ข้ามคอมและมือถือผ่าน GitHub Repository ของคุณ</p>
+        </div>
+        <button type="button" class="icon-btn close-btn" data-close-dialog="settings-dialog" aria-label="ปิดหน้าต่าง">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="settings-form" method="dialog" class="dialog-body">
+        <div class="field-grid">
+          <label class="field-group">
+            <span>GitHub Owner</span>
+            <input name="owner" required placeholder="ZNONTAKORNP">
+          </label>
+          <label class="field-group">
+            <span>Repository</span>
+            <input name="repo" required placeholder="manga-tracker">
+          </label>
+        </div>
+
+        <label class="field-group">
+          <span>Branch</span>
+          <input name="branch" placeholder="main">
+        </label>
+
+        <label class="field-group">
+          <span>Fine-grained Personal Access Token</span>
+          <input name="token" type="password" autocomplete="off" placeholder="github_pat_…">
+          <small class="field-hint">สร้างจาก GitHub Settings → Fine-grained tokens → เลือกเฉพาะ repo <code>manga-tracker</code> และเปิดสิทธิ์ <strong>Contents: Read and write</strong></small>
+        </label>
+
+        <fieldset class="theme-fieldset">
+          <legend>โหมดสีหน้าจอ</legend>
+          <div class="theme-radios">
+            <label><input type="radio" name="themeMode" value="system"> ตามระบบ</label>
+            <label><input type="radio" name="themeMode" value="light"> โหมดสว่าง</label>
+            <label><input type="radio" name="themeMode" value="dark"> โหมดมืด</label>
+          </div>
+        </fieldset>
+
+        <p id="settings-error" class="field-error" hidden></p>
+
+        <div class="dialog-footer">
+          <button type="button" class="btn-danger-ghost" id="settings-clear">ล้าง Token</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn-tonal" data-close-dialog="settings-dialog">ยกเลิก</button>
+          <button type="submit" class="btn-gemini" id="settings-save">บันทึกการตั้งค่า</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Legacy #sync= payload confirmation dialog (kept for backward compatibility) -->
+  <dialog id="sync-dialog" closedby="any" aria-labelledby="sync-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div>
+          <h1 id="sync-dialog-title" class="dialog-title">ซิงก์ข้อมูลตอน</h1>
+          <p id="sync-note" class="dialog-sub"></p>
+        </div>
+        <button type="button" class="icon-btn close-btn" data-close-dialog="sync-dialog" aria-label="ปิดหน้าต่าง">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="sync-form" method="dialog" class="dialog-body">
+        <div id="sync-list" class="sync-list"></div>
+        <p id="sync-error" class="field-error" hidden></p>
+        <div class="dialog-footer">
+          <span class="spacer"></span>
+          <button type="button" class="btn-tonal" data-close-dialog="sync-dialog">ยกเลิก</button>
+          <button type="submit" class="btn-gemini" id="sync-save">บันทึกข้อมูลซิงก์</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="assets/app.js?v=10" type="module"></script>
 </body>
 </html>
