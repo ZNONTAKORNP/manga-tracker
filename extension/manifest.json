@@ -1,0 +1,64 @@
+{
+  "manifest_version": 3,
+  "name": "Manga Tracker — Gemini Auto-Sync",
+  "version": "2.0.0",
+  "description": "ซิงก์ตอนมังงะใหม่อัตโนมัติทุก 4 ชั่วโมงในพื้นหลัง และบันทึกเลขตอนที่เปิดอ่านให้อัตโนมัติโดยไม่ต้องกด Bookmarklet",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Manga Tracker Auto-Sync",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "scripting",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "https://api.github.com/*",
+    "https://znontakornp.github.io/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "https://*.black-manga.com/*",
+    "https://*.xn--l3c0azab5a2gta.com/*",
+    "https://*.mangablackcat.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://znontakornp.github.io/manga-tracker/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": ["content/tracker-bridge.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.black-manga.com/*",
+        "https://*.xn--l3c0azab5a2gta.com/*",
+        "https://*.mangablackcat.com/*"
+      ],
+      "js": ["content/manga-reader.js"],
+      "css": ["content/manga-reader.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
