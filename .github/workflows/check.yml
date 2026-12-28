@@ -2,11 +2,11 @@ name: Check new chapters
 
 on:
   schedule:
-    - cron: '17 * * * *' # every hour (UTC); GitHub may start it a few minutes late
+    - cron: '17 */4 * * *' # every 4 hours (UTC)
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [series.json] # a newly added series gets fetched right away
+    paths: [series.json]
 
 permissions:
   contents: write
@@ -39,7 +39,6 @@ jobs:
             exit 0
           fi
           git commit -m "Update chapters $(date -u +'%Y-%m-%d %H:%M')"
-          # The web app may have committed progress.json meanwhile; rebase and retry.
           for i in 1 2 3; do
             git pull --rebase --autostash && git push && exit 0
             sleep $((i * 5))
