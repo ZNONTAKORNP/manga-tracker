@@ -772,8 +772,9 @@ svg {
   inset-inline-start: 6px;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   font-weight: 700;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   backdrop-filter: blur(8px);
 }
